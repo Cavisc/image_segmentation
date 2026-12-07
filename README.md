@@ -438,6 +438,26 @@ cd build
 
 Os parâmetros (`k`, `minSize`, `lambda` e vizinhança) são constantes no topo de `src/main.cpp`.
 
+### Executável da IFT
+
+```bash
+cd build
+./IFTSegmentation gaviao tigre cavalo frutas
+```
+
+- O uso é o mesmo do `ImageSegmentation`: nomes sem extensão (sem argumentos, processa `frutas`), execução de dentro de `build/`, versões colorida e em cinza.
+- Os parâmetros (300 sementes pedidas e vizinhança de 8) são constantes no topo de `src/main_IFT.cpp`. As sementes são posicionadas em grade regular e cada uma gera uma região; a grade arredonda linhas e colunas e gera 294 sementes nas imagens de 481×321.
+- Cada imagem é segmentada com duas funções de custo: `f_max` (maior peso do caminho) e `f_sum` (soma dos pesos).
+- Saídas em `data/output/<tipo>/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `ift_<nome>_max.png` | IFT com `f_max`: regiões coloridas |
+| `ift_<nome>_max_boundaries.png` | IFT com `f_max`: fronteiras em vermelho sobre a imagem |
+| `ift_<nome>_sum.png` | IFT com `f_sum`: regiões coloridas |
+| `ift_<nome>_sum_boundaries.png` | IFT com `f_sum`: fronteiras em vermelho sobre a imagem |
+
+
 ---
 
 ## 10. Experimentos e resultados
@@ -514,10 +534,10 @@ Ressalvas: as métricas foram reimplementadas em Python, e não com o código of
 
 ### IFT
 
-- [ ] Estudar o funcionamento do Image Foresting Transform.
-- [ ] Definir a função de custo e os marcadores/sementes.
-- [ ] Implementar o algoritmo.
-- [ ] Gerar e comparar segmentações.
+- [x] Estudar o funcionamento do Image Foresting Transform.
+- [x] Definir a função de custo e os marcadores/sementes (`f_max` e `f_sum`; sementes em grade regular).
+- [x] Implementar o algoritmo (`IFT.hpp/.cpp`, `SeedGenerator.hpp/.cpp`, `main_IFT.cpp`).
+- [x] Gerar e comparar segmentações (`data/output/` e `data/comparison/results.png`).
 
 ### Análise e relatório
 
@@ -534,7 +554,7 @@ Ressalvas: as métricas foram reimplementadas em Python, e não com o código of
 
 A melhor forma de continuar é preservar o código que já funciona e avançar em etapas pequenas.
 
-O núcleo de Cousty (AGM, árvore de fusões, zonas quase planas e mapa de saliência) está concluído. A prioridade técnica agora é o IFT.
+O núcleo de Cousty (AGM, árvore de fusões, zonas quase planas e mapa de saliência) e a IFT (`IFT.cpp`, `SeedGenerator.cpp`, `main_IFT.cpp`) estão concluídos.
 
 Antes de modificar arquivos, conferir a versão atual de:
 
@@ -549,4 +569,4 @@ Antes de modificar arquivos, conferir a versão atual de:
 
 Não presumir que as alterações propostas durante o estudo já foram aplicadas.
 
-**Estado geral:** grafo, DSU, Felzenszwalb, Kruskal, árvore de fusões, segmentação por limiar e por quantidade de regiões e mapa de saliência estão implementados e avaliados no BSDS500. Falta implementar o IFT (nenhum código ainda), ajustar os parâmetros por imagem e escrever a análise comparativa e o relatório, incluindo a discussão sobre grafos direcionados.
+**Estado geral:** grafo, DSU, Felzenszwalb, Kruskal, árvore de fusões, segmentação por limiar e por quantidade de regiões e mapa de saliência estão implementados e avaliados no BSDS500. A IFT também está implementada (`f_max` e `f_sum`, sementes em grade regular, vizinhança de 8) e validada. Falta ajustar os parâmetros por imagem.
