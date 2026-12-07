@@ -2,6 +2,7 @@
 
 #include <opencv2/imgproc.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <unordered_map>
@@ -94,8 +95,15 @@ Image SegmentationUtils::drawBoundaries(
         );
     }
 
-    // 3. Copiar a imagem original.
-    cv::Mat result = original.matrix().clone();
+    // 3. Copiar a imagem original em BGR, para que a fronteira
+    //    seja desenhada em vermelho tambem em imagens em cinza.
+    cv::Mat result;
+
+    if (original.channels() == 1) {
+        cv::cvtColor(original.matrix(), result, cv::COLOR_GRAY2BGR);
+    } else {
+        result = original.matrix().clone();
+    }
 
     const int dx[] = {-1, 1, 0, 0, -1, 1, -1, 1};
     const int dy[] = {0, 0, -1, 1, -1, -1, 1, 1};
@@ -149,17 +157,91 @@ Image SegmentationUtils::drawBoundaries(
 
             // 6. Pintar a fronteira de vermelho.
             if (isBoundary) {
-
-                if (result.channels() == 1) {
-                    result.at<uchar>(y, x) = 255;
-                } else {
-                    result.at<cv::Vec3b>(y, x) =
-                        cv::Vec3b(0, 0, 255);
-                }
+                result.at<cv::Vec3b>(y, x) = cv::Vec3b(0, 0, 255);
             }
         }
     }
 
     // 7. Retornar a imagem com as fronteiras.
+    return Image(result);
+}
+Image SegmentationUtils::saliencyToImage(
+    const Graph& graph,
+    const std::vector<double>& saliency
+) {
+    const std::vector<Edge>& edges = graph.getEdges();
+
+    if (saliency.size() != edges.size()) {
+        throw std::invalid_argument(
+            "O mapa de saliencia deve ter um valor por aresta."
+        );
+    }
+
+    const int width = graph.getWidth();
+    const int height = graph.getHeight();
+
+    // 1. Grade de Khalimsky com os valores reais da saliencia.
+    cv::Mat grid = cv::Mat::zeros(2 * height - 1, 2 * width - 1, CV_64F);
+
+    // Saliencias das arestas que aparecem na grade (para a escala)
+    std::vector<double> visible;
+    visible.reserve(edges.size());
+
+    for (size_t e = 0; e < edges.size(); e++) {
+
+        int x1 = edges[e].from % width;
+        int y1 = edges[e].from / width;
+        int x2 = edges[e].to % width;
+        int y2 = edges[e].to / width;
+
+        // Apenas arestas horizontais e verticais tem um lado na grade.
+        if (std::abs(x1 - x2) + std::abs(y1 - y2) != 1) {
+            continue;
+        }
+
+        grid.at<double>(y1 + y2, x1 + x2) = saliency[e];
+        visible.push_back(saliency[e]);
+    }
+
+    // 2. Cada canto recebe o maior valor dos lados que o contem.
+    for (int gy = 1; gy < grid.rows; gy += 2) {
+        for (int gx = 1; gx < grid.cols; gx += 2) {
+            grid.at<double>(gy, gx) = std::max({
+                grid.at<double>(gy - 1, gx),
+                grid.at<double>(gy + 1, gx),
+                grid.at<double>(gy, gx - 1),
+                grid.at<double>(gy, gx + 1)
+            });
+        }
+    }
+
+    // 3. Normalizar para [0, 255] e inverter.
+    //    A escala usa o percentil 99 das saliencias, e nao o maximo:
+    //    poucas arestas muito salientes deixariam todos os outros
+    //    contornos quase brancos. Valores acima do percentil saturam.
+    double reference = 0.0;
+
+    if (!visible.empty()) {
+        auto nth = visible.begin() + static_cast<long>(0.99 * (visible.size() - 1));
+        std::nth_element(visible.begin(), nth, visible.end());
+        reference = *nth;
+
+        if (reference <= 0.0) {
+            reference = *std::max_element(visible.begin(), visible.end());
+        }
+    }
+
+    cv::Mat result(grid.rows, grid.cols, CV_8UC1);
+
+    double scale = reference > 0.0 ? 255.0 / reference : 0.0;
+
+    for (int gy = 0; gy < grid.rows; gy++) {
+        for (int gx = 0; gx < grid.cols; gx++) {
+            double value = std::min(255.0, grid.at<double>(gy, gx) * scale);
+            result.at<uchar>(gy, gx) =
+                static_cast<uchar>(255.0 - std::round(value));
+        }
+    }
+
     return Image(result);
 }
