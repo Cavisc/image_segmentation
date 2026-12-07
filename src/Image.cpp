@@ -16,7 +16,12 @@ Image::Image(const cv::Mat& matrix) {
 }
 
 void Image::load(const std::string& path) {
-    data = cv::imread(path, cv::IMREAD_COLOR);
+    // IMREAD_ANYCOLOR preserva o numero de canais do arquivo:
+    // imagens em escala de cinza ficam com 1 canal (e o grafo usa
+    // |I(u) - I(v)|); imagens coloridas ficam em BGR, sem alfa.
+    // Com IMREAD_COLOR, as imagens em cinza eram convertidas para 3
+    // canais iguais e o peso virava sqrt(3) * |I(u) - I(v)|.
+    data = cv::imread(path, cv::IMREAD_ANYCOLOR);
 
     if (data.empty()) {
         throw std::runtime_error("Erro ao carregar imagem: " + path);
