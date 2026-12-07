@@ -40,3 +40,17 @@ target_link_libraries(${PROJECT_NAME}
     PRIVATE
     ${OpenCV_LIBS}
 )
+# Executavel da IFT
+add_executable(IFTSegmentation
+    src/main_IFT.cpp
+    src/Image.cpp
+    src/Graph.cpp
+    src/SegmentationUtils.cpp
+    src/IFT.cpp
+    src/SeedGenerator.cpp
+)
+
+target_link_libraries(IFTSegmentation
+    PRIVATE
+    ${OpenCV_LIBS}
+)
